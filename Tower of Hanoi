@@ -1,0 +1,53 @@
+import tkinter as tk
+from tkinter import messagebox
+import time
+
+# 하노이 재귀 알고리즘
+def hanoi(n, from_, to_, by_, moves):
+    if n == 1:
+        moves.append(f"{from_} -> {to_}")
+    else:
+        hanoi(n-1, from_, by_, to_, moves)
+        moves.append(f"{from_} -> {to_}")
+        hanoi(n-1, by_, to_, from_, moves)
+
+def run_hanoi():
+    try:
+        n = int(entry.get())
+        if n < 1:
+            messagebox.showerror("Error", "1 이상의 수를 입력하세요!")
+            return
+    except ValueError:
+        messagebox.showerror("Error", "정수를 입력하세요!")
+        return
+
+    moves = []
+    start = time.time()
+    hanoi(n, "A", "C", "B", moves)
+    end = time.time()
+
+    text_output.delete("1.0", tk.END)
+    for i, move in enumerate(moves, 1):
+        text_output.insert(tk.END, f"{i:>3}: {move}\n")
+    text_output.insert(tk.END, f"\n총 이동 횟수: {len(moves)}회\n")
+    text_output.insert(tk.END, f"실행시간: {int((end-start)*1000)} ms\n")
+
+# UI
+root = tk.Tk()
+root.title("Tower of Hanoi")
+root.geometry("400x400")
+
+label = tk.Label(root, text="원반 개수 입력:")
+label.pack(pady=5)
+
+entry = tk.Entry(root, width=10, justify="center")
+entry.insert(0, '4')  
+entry.pack(pady=5)
+
+btn = tk.Button(root, text="계산", command=run_hanoi)
+btn.pack(pady=5)
+
+text_output = tk.Text(root, height=15, width=40)
+text_output.pack(pady=10)
+
+root.mainloop()

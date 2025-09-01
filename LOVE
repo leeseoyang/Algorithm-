@@ -1,0 +1,43 @@
+import turtle, math, time, random
+
+W, H = 900, 700
+N = 1500           # 그려질 총 선 개수
+DELAY = 0.1      # 선 사이 지연(속도)
+LINE_COLOR = "#ff2d2d"
+BG_COLOR = "black"
+
+scr = turtle.Screen()
+scr.setup(W, H)
+scr.bgcolor(BG_COLOR)
+scr.tracer(0, 0)
+
+t = turtle.Turtle()
+t.hideturtle()
+t.speed(0)
+t.pensize(1)
+t.pencolor(LINE_COLOR)
+
+def heart_xy(theta):
+    x = 16 * (math.sin(theta) ** 3)
+    y = 13*math.cos(theta) - 5*math.cos(2*theta) - 2*math.cos(3*theta) - math.cos(4*theta)
+    return x, y
+
+def scale_point(x, y):
+    sx = (W*0.35) / 16
+    sy = (H*0.35) / 18
+    return x*sx, y*sy
+
+for i in range(N):
+    th = random.uniform(0, 2*math.pi)
+    x, y = heart_xy(th)
+    X, Y = scale_point(x, y)
+    t.penup()
+    t.goto(0, 0)
+    t.pendown()
+    t.goto(X, Y)
+    if i % 5 == 0:
+        scr.update()
+        time.sleep(DELAY)
+
+scr.update()
+turtle.done()

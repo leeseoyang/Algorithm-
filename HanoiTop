@@ -1,0 +1,171 @@
+import tkinter as tk
+from tkinter import messagebox
+import time
+
+# 하노이 재귀로 이동 순서 생성
+def hanoi(n, src, dst, aux, moves):
+    if n == 1:
+        moves.append((src, dst))
+    else:
+        hanoi(n-1, src, aux, dst, moves)
+        moves.append((src, dst))
+        hanoi(n-1, aux, dst, src, moves)
+
+# UI 
+class HanoiApp:
+    def __init__(self, root):
+        self.root = root
+        root.title("Tower of Hanoi - Animation")
+        root.geometry("720x520")
+
+        top = tk.Frame(root); top.pack(pady=6)
+        tk.Label(top, text="원반 개수 n:").grid(row=0, column=0, padx=4)
+        self.entry_n = tk.Entry(top, width=6, justify="center")
+        self.entry_n.insert(0, "5")
+        self.entry_n.grid(row=0, column=1, padx=4)
+
+        self.btn_start = tk.Button(top, text="Start", command=self.start)
+        self.btn_start.grid(row=0, column=2, padx=4)
+        self.btn_reset = tk.Button(top, text="Reset", command=self.reset)
+        self.btn_reset.grid(row=0, column=3, padx=4)
+
+        tk.Label(top, text="속도(느림→빠름):").grid(row=0, column=4, padx=(20,4))
+        self.speed = tk.Scale(top, from_=1, to=10, orient="horizontal")
+        self.speed.set(6)
+        self.speed.grid(row=0, column=5)
+
+        self.info = tk.Label(root, text="대기 중")
+        self.info.pack(pady=2)
+
+        mid = tk.Frame(root); mid.pack(pady=6)
+        self.text = tk.Text(mid, width=35, height=15)
+        self.text.pack(side="left", padx=6)
+        self.canvas = tk.Canvas(mid, width=520, height=360, bg="white")
+        self.canvas.pack(side="left")
+
+        self.base_y = 330
+        self.disk_h = 16
+        self.pegs_x = {"A": 110, "B": 260, "C": 410}
+        self.peg_ids = []
+        for name, x in self.pegs_x.items():
+            self.peg_ids.append(self.canvas.create_rectangle(x-8, 80, x+8, self.base_y, fill="#b5896b", outline=""))
+            self.canvas.create_text(x, self.base_y+18, text=name, font=("Arial", 12, "bold"))
+        self.canvas.create_rectangle(30, self.base_y, 490, self.base_y+14, fill="#8b5a2b", outline="")
+
+        self.moves = []
+        self.move_idx = 0
+        self.stacks = {"A": [], "B": [], "C": []}  
+        self.disk_rect = {}  
+
+        self.reset()  
+
+    def setup_disks(self, n):
+        for r in self.disk_rect.values():
+            self.canvas.delete(r)
+        self.disk_rect.clear()
+        self.stacks = {"A": list(range(n, 0, -1)), "B": [], "C": []}
+
+        for i, d in enumerate(self.stacks["A"]):
+            x = self.pegs_x["A"]
+            width = 60 + d * 18
+            y_top = self.base_y - (i+1) * self.disk_h
+            rid = self.canvas.create_rectangle(
+                x - width//2, y_top, x + width//2, y_top + self.disk_h,
+                fill=self.color_for(d), outline="black"
+            )
+            self.disk_rect[d] = rid
+
+    @staticmethod
+    def color_for(d):
+        base = [(230,76,60),(255,193,7),(76,175,80),(33,150,243),(156,39,176),(255,152,0)]
+        r,g,b = base[(d-1) % len(base)]
+        return f"#{r:02x}{g:02x}{b:02x}"
+
+    def reset(self):
+        try:
+            n = int(self.entry_n.get())
+        except ValueError:
+            n = 5
+            self.entry_n.delete(0, tk.END); self.entry_n.insert(0, "5")
+        n = max(1, min(10, n))  # 1~10 권장
+        self.setup_disks(n)
+        self.moves.clear()
+        self.move_idx = 0
+        self.text.delete("1.0", tk.END)
+        self.info.config(text="대기 중")
+
+    def start(self):
+        try:
+            n = int(self.entry_n.get())
+            if n < 1: raise ValueError
+        except ValueError:
+            messagebox.showerror("Error", "1 이상의 정수를 입력하세요!")
+            return
+
+        self.reset()
+        hanoi(n, 'A', 'C', 'B', self.moves)
+        self.info.config(text=f"총 {len(self.moves)}회 이동 (실행 중)")
+        self.t0 = time.time()
+        self.animate_next()
+
+    def animate_next(self):
+        if self.move_idx >= len(self.moves):
+            ms = int((time.time()-self.t0)*1000)
+            self.info.config(text=f"완료! 총 이동 {self.move_idx}회, 시간 {ms}ms")
+            return
+
+        src, dst = self.moves[self.move_idx]
+        self.text.insert(tk.END, f"{self.move_idx+1:>3}: {src} -> {dst}\n")
+        self.text.see(tk.END)
+
+        disk = self.stacks[src].pop()
+        self.stacks[dst].append(disk)
+        rid = self.disk_rect[disk]
+        target_level = len(self.stacks[dst]) 
+
+        target_x = self.pegs_x[dst]
+        width = 60 + disk * 18
+        target_y = self.base_y - target_level * self.disk_h
+
+        x1, y1, x2, y2 = self.canvas.coords(rid)
+        cur_x = (x1 + x2) / 2
+        cur_y = y1
+
+        # 이동 파라미터
+        lift_y = 60  
+        step = 2 + self.speed.get()  
+        self.animate_lift(rid, cur_x, cur_y, target_x, target_y, lift_y, step)
+
+    def animate_lift(self, rid, cur_x, cur_y, tx, ty, lift_y, step):
+        if cur_y > lift_y:
+            self.canvas.move(rid, 0, -step)
+            self.root.after(10, lambda: self.animate_lift(rid, cur_x, cur_y-step, tx, ty, lift_y, step))
+        else:
+            self.animate_horizontal(rid, cur_x, lift_y, tx, ty, step)
+
+    def animate_horizontal(self, rid, cur_x, ytop, tx, ty, step):
+        if abs(cur_x - tx) > step:
+            dx = step if tx > cur_x else -step
+            self.canvas.move(rid, dx, 0)
+            self.root.after(10, lambda: self.animate_horizontal(rid, cur_x+dx, ytop, tx, ty, step))
+        else:
+            # 정렬
+            x1,y1,x2,y2 = self.canvas.coords(rid)
+            w = x2 - x1
+            self.canvas.coords(rid, tx - w/2, y1, tx + w/2, y2)
+            self.animate_drop(rid, ytop, ty, step)
+
+    def animate_drop(self, rid, cur_y, ty, step):
+        if cur_y < ty:
+            self.canvas.move(rid, 0, step)
+            self.root.after(10, lambda: self.animate_drop(rid, cur_y+step, ty, step))
+        else:
+            x1,y1,x2,y2 = self.canvas.coords(rid)
+            self.canvas.coords(rid, x1, ty, x2, ty + self.disk_h)
+            self.move_idx += 1
+            self.root.after(40, self.animate_next)
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    HanoiApp(root)
+    root.mainloop()
