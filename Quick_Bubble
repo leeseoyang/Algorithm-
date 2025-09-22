@@ -40,15 +40,15 @@ def quick_steps(a):
 def sweep_insertion_steps(a):
     n = len(a)
     for i in range(1, n):
-        yield ("sweep", -1, -1, i)     # 빨간선 위치만 업데이트
+        yield ("sweep", -1, -1, i)     
         key = a[i]
         j = i - 1
         while j >= 0 and a[j] > key:
             a[j + 1] = a[j]
-            yield ("move", j, j + 1, i)  # j의 값을 j+1로 복사했다고 표시
+            yield ("move", j, j + 1, i)  
             j -= 1
         a[j + 1] = key
-        yield ("place", j + 1, i, i)     # key를 j+1 위치에 놓음
+        yield ("place", j + 1, i, i)     
     yield ("done", -1, -1, n - 1)
 
 # ---------------- UI ----------------
@@ -207,27 +207,19 @@ class SortUI:
                 typ, i, j, s = next(steps)
 
                 if typ == "swap":
-                    # swap 후 두 인덱스의 막대 높이 갱신
                     self.update_bar(i, a[i])
                     self.update_bar(j, a[j])
 
                 elif typ == "move":
-                    # 삽입정렬: a[j+1] = a[j] 반영 → j+1 막대 갱신
                     self.update_bar(j + 1, a[j + 1])
 
                 elif typ == "place":
-                    # key가 들어간 위치(j+1 = i에 해당)를 갱신
                     self.update_bar(i, a[i])
-
-                # 비교/강조/스윕선 그리기
                 self.highlight([i, j], s)
-
-                # 프레임 속도 (ms)
                 self.root.after(12, frame)
 
             except StopIteration:
                 ms = int((time.time() - t0) * 1000)
-                # 최종 상태 표시
                 if name == "Sweep":
                     self.highlight([], self.n - 1)
                 else:
